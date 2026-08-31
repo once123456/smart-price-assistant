@@ -1,0 +1,87 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+data/
+DATA/
+
+# 本地调试输出
+outputs/
+
+
+# IDE / AI 本地配置
+.idea/
+.vscode/
+.claude/
+*.swp
+*.swo
+
+# Client (Expo / React Native)
+client/node_modules/
+client/.expo/
+client/dist/
+client/web-build/
+client/expo-env.d.ts
+client/.metro-health-check*
+client/npm-debug.*
+client/yarn-debug.*
+client/yarn-error.*
+client/*.tsbuildinfo
+client/ios/
+client/android/
+client/.kotlin/
+client/*.orig.*
+client/*.jks
+client/*.p8
+client/*.p12
+client/*.key
+client/*.mobileprovision
+client/*.pem
+# 本地覆盖配置（模板 .env.example / .env.dev 可提交）
+client/.env
+client/.env.local
+client/.env*.local
+
+# Server (Django)
+server/compare/intake/recognition/weights/rembg/*.onnx
+server/__pycache__/
+server/**/__pycache__/
+server/**/*.py[cod]
+server/.pytest_cache/
+server/db.sqlite3
+server/media/
+server/staticfiles/
+server/.env
+server/.env.local
+server/compare/llm/.env
+server/compare/llm/.env.local
+server/compare/intake/llm_rec/.env
+server/compare/intake/llm_rec/.env.local
+server/compare/shopify/.env
+server/compare/shopify/.env.local
+server/.venv/
+server/venv/
+server/env/
+server/db.sqlite3.bak-*
+
+# catalog-tools 本地缓存（图片 hash → Cloudinary URL）
+catalog-tools/.cache/
+
+# Shopify 本地数据集（勿提交）
+server/data/
+load.py.cache/
+*.parquet
+.huggingface/
+
+# Python 通用
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# 密钥与证书
+*.pem
+
+!**/.env.example
+!client/.env.dev

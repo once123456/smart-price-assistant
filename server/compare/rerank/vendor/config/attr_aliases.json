@@ -1,0 +1,42 @@
+{
+  "brands": {
+    "苹果": "Apple",
+    "iphone": "Apple",
+    "华为": "Huawei",
+    "小米": "Xiaomi",
+    "三星": "Samsung",
+    "耐克": "Nike",
+    "阿迪达斯": "Adidas"
+  },
+  "colors": {
+    "原色钛金属": "natural_titanium",
+    "蓝色钛金属": "blue_titanium",
+    "黑色钛金属": "black_titanium",
+    "白色钛金属": "white_titanium",
+    "深空灰": "space_gray",
+    "深空黑色": "space_black",
+    "星空灰": "starry_gray",
+    "透明": "clear",
+    "绿色包装": "green_pack",
+    "红色包装": "red_pack",
+    "黑白": "black_white",
+    "全黑": "all_black",
+    "白红": "white_red",
+    "蓝白": "blue_white"
+  },
+  "versions": {
+    "国行": "cn",
+    "港版": "hk",
+    "美版": "us",
+    "国际版": "intl",
+    "教育优惠版": "edu",
+    "专柜款": "boutique",
+    "正品": "authentic"
+  },
+  "conditions": {
+    "全新": "new",
+    "官方翻新": "refurbished",
+    "二手": "used",
+    "99新": "like_new"
+  }
+}

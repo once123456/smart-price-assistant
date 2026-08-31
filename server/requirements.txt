@@ -1,0 +1,38 @@
+# 智能识物 — 统一依赖（Python 3.10+，推荐 server/.venv）
+# 安装：cd server && .\scripts\install-deps.ps1
+# 或：pip install -r requirements.txt
+
+# --- Web 框架 ---
+Django>=5.1,<5.2
+asgiref>=3.8.1
+sqlparse>=0.5.0
+django-cors-headers>=4.4.0
+
+# --- 媒体与 HTTP ---
+Pillow>=10.0.0
+requests>=2.31.0
+python-dotenv>=1.0.1
+
+# --- rec 重排（compare/rerank/vendor）---
+pydantic>=2.0,<3
+
+# --- 主体抠图（compare/intake/recognition）---
+rembg>=2.0.50
+onnxruntime>=1.16
+opencv-python>=4.8
+
+# --- 向量召回（compare/recall/recall + RecallService）---
+torch>=2.1.0
+torchvision>=0.16.0
+open-clip-torch>=2.24.0
+transformers>=4.30.0
+safetensors>=0.4.0
+faiss-cpu>=1.7.4
+
+# --- 数值 ---
+numpy>=1.24.0
+
+# --- 商品灌库（catalog-tools 离线 import / Cloudinary 上传）---
+datasets>=2.19.0
+pyarrow>=14.0.0
+cloudinary>=1.41.0

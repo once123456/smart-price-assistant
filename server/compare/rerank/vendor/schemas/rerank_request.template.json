@@ -1,0 +1,93 @@
+{
+  "request_id": "rrk_20260531_001",
+  "query": {
+    "query_id": "q_20260531_001",
+    "user_id": null,
+    "session_id": null,
+    "query_time": "2026-05-31T18:20:00+08:00",
+    "barcode": null,
+    "query_image_embedding": [0.012, -0.034, 0.056],
+    "ocr_text": "iPhone 15 Pro Max 256GB 原色钛金属",
+    "structured_attrs": {
+      "brand": "Apple",
+      "model": "iPhone 15 Pro Max",
+      "model_norm": "iphone_15_pro_max",
+      "spec": "256GB",
+      "storage": "256GB",
+      "color": "原色钛金属",
+      "color_norm": "natural_titanium",
+      "category": "手机/智能手机",
+      "category_norm": "smartphone",
+      "gtin": null,
+      "mpn": null,
+      "condition": "全新"
+    },
+    "query_category": "手机/智能手机"
+  },
+  "candidates": [
+    {
+      "candidate_id": "cand_001",
+      "product_id": "prod_10001",
+      "sku_id": "sku_20001",
+      "spu_id": "spu_30001",
+      "title": "Apple iPhone 15 Pro Max 256GB 原色钛金属",
+      "canonical_title": "Apple iPhone 15 Pro Max 256GB Natural Titanium",
+      "brand": "Apple",
+      "category": "手机/智能手机",
+      "gtin": null,
+      "mpn": null,
+      "main_image_url": "https://...",
+      "product_url": "https://...",
+      "attrs": {
+        "storage": "256GB",
+        "storage_norm": "256gb",
+        "color": "原色钛金属",
+        "color_norm": "natural_titanium",
+        "network": "5G",
+        "condition": "全新",
+        "condition_norm": "new",
+        "version": "国行"
+      },
+      "image_similarity": 0.92,
+      "recall_score": 0.87,
+      "recall_source": "vector_recall",
+      "offers": [
+        {
+          "offer_id": "offer_001",
+          "platform": "jd",
+          "seller_id": "seller_jd_001",
+          "seller_name": "京东自营",
+          "price": 8999.0,
+          "coupon_price": 8799.0,
+          "shipping_fee": 0.0,
+          "final_price": 8799.0,
+          "currency": "CNY",
+          "stock_status": "in_stock",
+          "item_condition": "new",
+          "url": "https://...",
+          "price_updated_at": "2026-05-31T10:30:00+08:00"
+        }
+      ],
+      "quality": {
+        "rating": 4.9,
+        "review_count": 12580,
+        "sales": 35600,
+        "seller_score": 4.8,
+        "is_self_operated": true,
+        "is_official_store": true
+      }
+    }
+  ],
+  "context": {
+    "region": "CN",
+    "device": "android",
+    "app_version": "0.1.0"
+  },
+  "controls": {
+    "top_k": 20,
+    "enable_dedup": true,
+    "enable_risk_filter": true,
+    "enable_alternative_block": true,
+    "debug": true
+  }
+}

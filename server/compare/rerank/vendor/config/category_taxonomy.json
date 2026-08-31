@@ -1,0 +1,78 @@
+{
+  "mappings": [
+    {
+      "platform": "jd",
+      "platform_category": "手机通讯>手机>智能手机",
+      "internal_category_id": "cat_phone_smartphone",
+      "internal_category": "手机/智能手机"
+    },
+    {
+      "platform": "tmall",
+      "platform_category": "手机通讯>手机>智能手机",
+      "internal_category_id": "cat_phone_smartphone",
+      "internal_category": "手机/智能手机"
+    },
+    {
+      "platform": "jd",
+      "platform_category": "电脑、办公>笔记本",
+      "internal_category_id": "cat_laptop",
+      "internal_category": "笔记本电脑"
+    },
+    {
+      "platform": "tmall",
+      "platform_category": "数码家电>耳机",
+      "internal_category_id": "cat_earphone",
+      "internal_category": "耳机/蓝牙耳机"
+    },
+    {
+      "platform": "pdd",
+      "platform_category": "食品饮品>饮料>饮用水",
+      "internal_category_id": "cat_beverage",
+      "internal_category": "饮料/矿泉水"
+    },
+    {
+      "platform": "jd",
+      "platform_category": "运动户外>运动鞋",
+      "internal_category_id": "cat_shoes",
+      "internal_category": "运动鞋"
+    },
+    {
+      "platform": "jd",
+      "platform_category": "电脑、办公>平板电脑",
+      "internal_category_id": "cat_tablet",
+      "internal_category": "平板电脑"
+    }
+  ],
+  "keyword_rules": [
+    {
+      "keywords": ["iphone", "智能手机", "5g手机", "手机/智能手机", "手机通讯"],
+      "internal_category_id": "cat_phone_smartphone",
+      "internal_category": "手机/智能手机"
+    },
+    {
+      "keywords": ["macbook", "笔记本", "笔记本电脑", "thinkpad", "matebook"],
+      "internal_category_id": "cat_laptop",
+      "internal_category": "笔记本电脑"
+    },
+    {
+      "keywords": ["airpods", "耳机", "蓝牙耳机", "wh-1000", "freebuds"],
+      "internal_category_id": "cat_earphone",
+      "internal_category": "耳机/蓝牙耳机"
+    },
+    {
+      "keywords": ["矿泉水", "饮用水", "饮料", "冰红茶", "苏打水", "农夫山泉", "怡宝"],
+      "internal_category_id": "cat_beverage",
+      "internal_category": "饮料/矿泉水"
+    },
+    {
+      "keywords": ["运动鞋", "nike", "air max", "跑步鞋", "篮球鞋"],
+      "internal_category_id": "cat_shoes",
+      "internal_category": "运动鞋"
+    },
+    {
+      "keywords": ["平板电脑", "ipad", "平板", "tab s"],
+      "internal_category_id": "cat_tablet",
+      "internal_category": "平板电脑"
+    }
+  ]
+}

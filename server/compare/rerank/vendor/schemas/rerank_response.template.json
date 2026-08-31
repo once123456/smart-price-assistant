@@ -1,0 +1,175 @@
+{
+  "meta": {
+    "request_id": "rrk_20260531_001",
+    "query_id": "q_20260531_001",
+    "status": "success",
+    "message": null,
+    "rerank_version": "v0.2.2",
+    "latency_ms": 18,
+    "candidate_count_in": 2,
+    "candidate_count_out": 2,
+    "generated_at": "2026-05-31T18:26:00+08:00"
+  },
+  "query_understanding": {
+    "category": "手机/智能手机",
+    "brand": "Apple",
+    "model": "iPhone 15 Pro Max",
+    "spec": "256GB",
+    "color": "原色钛金属",
+    "barcode": null,
+    "confidence": {
+      "brand": 0.98,
+      "model": 0.96,
+      "spec": 0.93,
+      "color": 0.89
+    },
+    "raw_text": null,
+    "parser": null,
+    "parse_reasons": [],
+    "applied_filters": {},
+    "applied_preferences": {}
+  },
+  "summary": {
+    "best_match_candidate_id": "cand_001",
+    "best_match_confidence": 0.94,
+    "best_match_type": "exact_match",
+    "lowest_final_price": 8799.0,
+    "lowest_price_platform": "jd",
+    "offer_count": 2,
+    "warning_count": 1,
+    "has_exact_match": true
+  },
+  "blocks": {
+    "exact_match_cluster": {
+      "candidate_id": "cand_001",
+      "product_id": "prod_10001",
+      "sku_id": "sku_20001",
+      "spu_id": "spu_30001",
+      "title": "Apple iPhone 15 Pro Max 256GB 原色钛金属",
+      "brand": "Apple",
+      "category": "手机/智能手机",
+      "attrs": {
+        "storage": "256GB",
+        "color": "原色钛金属",
+        "condition": "全新"
+      },
+      "main_image_url": "https://...",
+      "match_type": "exact_match",
+      "match_confidence": 0.94,
+      "match_reasons": [
+        "brand_exact_match",
+        "model_exact_match",
+        "storage_exact_match",
+        "color_exact_match",
+        "high_image_similarity"
+      ],
+      "best_offer": {
+        "platform": "jd",
+        "seller_name": "京东自营",
+        "final_price": 8799.0,
+        "stock_status": "in_stock",
+        "price_updated_at": "2026-05-31T10:30:00+08:00"
+      }
+    },
+    "price_compare_offers": [
+      {
+        "offer_id": "offer_001",
+        "candidate_id": "cand_001",
+        "platform": "jd",
+        "seller_name": "京东自营",
+        "is_self_operated": true,
+        "is_official_store": true,
+        "price": 8999.0,
+        "coupon_price": 8799.0,
+        "shipping_fee": 0.0,
+        "final_price": 8799.0,
+        "currency": "CNY",
+        "stock_status": "in_stock",
+        "url": "https://...",
+        "price_updated_at": "2026-05-31T10:30:00+08:00",
+        "quality_score": 0.92,
+        "price_rank": 1
+      }
+    ],
+    "similar_products": [
+      {
+        "candidate_id": "cand_002",
+        "title": "Apple iPhone 15 Pro Max 256GB 蓝色钛金属",
+        "main_image_url": "https://...",
+        "match_type": "near_match",
+        "match_confidence": 0.78,
+        "difference_summary": ["color_mismatch"],
+        "best_offer": {
+          "platform": "tmall",
+          "final_price": 8709.0
+        }
+      }
+    ],
+    "alternatives": [],
+    "warnings": [
+      {
+        "code": "COLOR_MISMATCH_IN_CANDIDATES",
+        "level": "info",
+        "message": "部分候选商品颜色与查询不一致，已降权处理。"
+      }
+    ]
+  },
+  "debug_info": {
+    "bucket_stats": {
+      "exact_match": 1,
+      "near_match": 1,
+      "alternative": 0,
+      "filtered_out": 0
+    },
+    "candidate_traces": [
+      {
+        "candidate_id": "cand_001",
+        "bucket": "exact_match",
+        "bucket_reason": [
+          "brand_exact",
+          "model_exact",
+          "storage_exact",
+          "color_exact"
+        ],
+        "score_breakdown": {
+          "bucket_bias": 40.0,
+          "match_score": 82.0,
+          "price_score": 8.0,
+          "quality_score": 7.5,
+          "source_score": 3.0,
+          "preference_bonus": 0.0,
+          "risk_penalty": 0.0,
+          "final_score": 100.5
+        },
+        "risk_flags": [],
+        "filtered": false,
+        "rank_before_constraints": 1,
+        "rank_after_constraints": 1
+      },
+      {
+        "candidate_id": "cand_002",
+        "bucket": "near_match",
+        "bucket_reason": [
+          "brand_exact",
+          "model_exact",
+          "storage_exact",
+          "color_conflict"
+        ],
+        "score_breakdown": {
+          "bucket_bias": 25.0,
+          "match_score": 68.0,
+          "price_score": 9.0,
+          "quality_score": 6.0,
+          "source_score": 2.0,
+          "preference_bonus": 0.0,
+          "risk_penalty": 10.0,
+          "final_score": 75.0
+        },
+        "risk_flags": ["color_mismatch"],
+        "filtered": false,
+        "rank_before_constraints": 2,
+        "rank_after_constraints": 2
+      }
+    ]
+  }
+}

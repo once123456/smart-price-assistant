@@ -1,0 +1,1679 @@
+openapi: 3.0.3
+info:
+  title: 智能识物价助手 API
+  description: |
+    智能识物价助手后端 HTTP API（v1）。
+
+    - 业务前缀：`/api/v1/`
+    - 字段命名：**camelCase**
+    - 认证：当前版本无需登录（`@csrf_exempt`）
+    - 人类可读文档：见同目录 [API.md](./API.md)
+
+    主链路：上传 → Mobile BFF 识图 → 平台摘要 → 商品列表 → 详情（走势 / 购买决策 / 关注）
+  version: 1.0.0
+  contact:
+    name: 智能识物价助手
+servers:
+  - url: http://127.0.0.1:8000
+    description: 本地开发（`server/scripts/runserver.ps1`）
+  - url: http://{host}:8000
+    description: 真机联调（WLAN IP）
+    variables:
+      host:
+        default: 192.168.1.100
+        description: 开发机局域网 IPv4
+
+tags:
+  - name: Health
+    description: 服务存活检查
+  - name: Intake
+    description: 上传 / 识图 / 属性修正
+  - name: Mobile BFF
+    description: 移动端聚合接口（推荐主链路）
+  - name: Recall
+    description: 智能卡片 / 平台摘要 / 商品列表
+  - name: Commerce
+    description: 用户优惠勾选与计价偏好
+  - name: Detail
+    description: 价格走势 / 购买决策 / 降价关注
+  - name: NL
+    description: 自然语言筛选解析
+  - name: Home
+    description: 首页个性化推荐
+
+paths:
+  /health/:
+    get:
+      tags: [Health]
+      summary: 健康检查
+      operationId: healthCheck
+      responses:
+        '200':
+          description: 服务正常
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+
+  /api/v1/upload:
+    post:
+      tags: [Intake]
+      summary: 上传图片，创建识物任务
+      operationId: uploadImage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: 图片文件
+      responses:
+        '200':
+          description: 上传成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          description: 请求体过大
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/recognize:
+    post:
+      tags: [Intake]
+      summary: 触发识图（旧接口，脚本联调）
+      operationId: recognize
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecognizeRequest'
+      responses:
+        '200':
+          description: 识图结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecognizeResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/attributes:
+    patch:
+      tags: [Intake]
+      summary: 修正属性（旧接口）
+      operationId: patchAttributes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/RecognizeRequest'
+                - $ref: '#/components/schemas/AttributePatch'
+      responses:
+        '200':
+          description: 更新后的识图结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecognizeResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/mobile/recognition-flow:
+    post:
+      tags: [Mobile BFF]
+      summary: 识图 + 快捷卡片聚合
+      operationId: mobileRecognitionFlow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecognizeRequest'
+      responses:
+        '200':
+          description: Mobile 结果 Bundle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileResultBundle'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/mobile/result:
+    get:
+      tags: [Mobile BFF]
+      summary: 读取或重建结果 Bundle
+      operationId: getMobileResult
+      parameters:
+        - $ref: '#/components/parameters/taskIdQuery'
+      responses:
+        '200':
+          description: Mobile 结果 Bundle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileResultBundle'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/mobile/result/{taskId}/attributes:
+    patch:
+      tags: [Mobile BFF]
+      summary: 改属性并刷新 Bundle（乐观锁）
+      operationId: patchMobileAttributes
+      parameters:
+        - $ref: '#/components/parameters/taskIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileAttributePatch'
+      responses:
+        '200':
+          description: 更新后的 Bundle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileResultBundle'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: version 冲突
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/smart-cards:
+    get:
+      tags: [Recall]
+      summary: 智能快捷卡片
+      operationId: getSmartCards
+      parameters:
+        - $ref: '#/components/parameters/taskIdQuery'
+      responses:
+        '200':
+          description: 卡片列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cards]
+                properties:
+                  cards:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SmartCard'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/platform-summary:
+    get:
+      tags: [Recall]
+      summary: 平台比价摘要
+      operationId: getPlatformSummary
+      parameters:
+        - $ref: '#/components/parameters/taskIdQuery'
+        - name: deviceId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 设备 ID，用于用户优惠可达价计算
+      responses:
+        '200':
+          description: 平台摘要
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSummaryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/platform-promotions/preference:
+    patch:
+      tags: [Commerce]
+      summary: 用户优惠勾选持久化
+      operationId: patchPlatformPromotionPreference
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformPromotionPreferenceRequest'
+      responses:
+        '200':
+          description: 勾选已保存
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformPromotionPreferenceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/products:
+    post:
+      tags: [Recall]
+      summary: 商品列表（召回 + 筛选 + 重排）
+      operationId: listProducts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductsRequest'
+      responses:
+        '200':
+          description: 分页商品列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/price-trend:
+    get:
+      tags: [Detail]
+      summary: 近 30 日价格走势
+      operationId: getPriceTrend
+      parameters:
+        - $ref: '#/components/parameters/taskIdQuery'
+        - name: productId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 商品 ID（如 `jd-12345`）；不传则返回占位数据
+      responses:
+        '200':
+          description: 价格走势
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceTrendResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/purchase-plan:
+    get:
+      tags: [Detail]
+      summary: 购买决策（立即买 / 等等 / 换平台）
+      operationId: getPurchasePlan
+      parameters:
+        - $ref: '#/components/parameters/taskIdQuery'
+        - name: productId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: deviceId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 设备 ID，用于优惠可达价与缓存键
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 预留用户 ID
+      responses:
+        '200':
+          description: 购买决策
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseDecisionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/follow:
+    post:
+      tags: [Detail]
+      summary: 创建或更新降价关注（upsert）
+      operationId: upsertFollow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FollowUpsertRequest'
+      responses:
+        '200':
+          description: 关注记录
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceFollow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/follow/remove:
+    post:
+      tags: [Detail]
+      summary: 取消降价关注（POST）
+      operationId: removeFollowPost
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FollowRemoveRequest'
+      responses:
+        '200':
+          description: 取消结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowRemoveResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Detail]
+      summary: 取消降价关注（DELETE）
+      operationId: removeFollowDelete
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FollowRemoveRequest'
+      parameters:
+        - name: deviceId
+          in: query
+          schema:
+            type: string
+        - name: spuId
+          in: query
+          schema:
+            type: string
+        - name: scope
+          in: query
+          schema:
+            $ref: '#/components/schemas/FollowScope'
+        - name: skuId
+          in: query
+          schema:
+            type: integer
+        - name: productId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 取消结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowRemoveResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/follow/status:
+    get:
+      tags: [Detail]
+      summary: 查询关注状态
+      operationId: getFollowStatus
+      parameters:
+        - name: deviceId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: spuId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: productId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 与 spuId 二选一；可自动解析
+        - name: scope
+          in: query
+          schema:
+            $ref: '#/components/schemas/FollowScope'
+            default: spu
+        - name: skuId
+          in: query
+          schema:
+            type: integer
+        - name: shopName
+          in: query
+          schema:
+            type: string
+        - name: platform
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 关注状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowStatusResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/follow/list:
+    get:
+      tags: [Detail]
+      summary: 设备下有效订阅列表
+      operationId: listFollows
+      parameters:
+        - name: deviceId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: scope
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/FollowScope'
+      responses:
+        '200':
+          description: 订阅列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/follow/check:
+    post:
+      tags: [Detail]
+      summary: 扫描订阅现价并返回降价命中项
+      operationId: checkFollowPriceAlerts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FollowCheckRequest'
+      responses:
+        '200':
+          description: 检查结果（命中项已标记为已提醒，同目标价不重复返回）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowCheckResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/nl-filter:
+    post:
+      tags: [NL]
+      summary: 自然语言 → 列表筛选条件
+      operationId: parseNlFilter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NlFilterRequest'
+      responses:
+        '200':
+          description: 解析结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NlFilterResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/nl-session:
+    post:
+      tags: [NL]
+      summary: 同步自然语言标签会话
+      operationId: syncNlSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NlSessionRequest'
+      responses:
+        '200':
+          description: 同步结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NlSessionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/v1/personalized-rank:
+    post:
+      tags: [Home]
+      summary: 首页个性化排行榜
+      operationId: getPersonalizedRank
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonalizedRankRequest'
+      responses:
+        '200':
+          description: 推荐榜单
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonalizedRankResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  parameters:
+    taskIdQuery:
+      name: taskId
+      in: query
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: 识物会话 ID（upload 返回）
+    taskIdPath:
+      name: taskId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: 请求参数错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: 服务器内部错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: 人类可读错误说明
+
+    UploadResponse:
+      type: object
+      required: [taskId]
+      properties:
+        taskId:
+          type: string
+          format: uuid
+
+    RecognizeRequest:
+      type: object
+      required: [taskId]
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        imageUrl:
+          type: string
+          description: 可选覆盖图片 URL
+
+    AttributePatch:
+      type: object
+      properties:
+        productTitle:
+          type: string
+        categoryL1:
+          type: string
+        categoryL2:
+          type: string
+        categoryL3:
+          type: string
+        brand:
+          type: string
+        color:
+          type: string
+        style:
+          type: string
+        scene:
+          type: string
+        spec:
+          type: string
+        material:
+          type: string
+        description:
+          type: string
+        confidence:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+
+    RecognizeResult:
+      allOf:
+        - $ref: '#/components/schemas/AttributePatch'
+        - type: object
+          required: [taskId, imageUrl]
+          properties:
+            taskId:
+              type: string
+            imageUrl:
+              type: string
+            searchKey:
+              type: string
+              description: 服务端生成的搜索关键词
+
+    MobileAttributePatch:
+      allOf:
+        - $ref: '#/components/schemas/AttributePatch'
+        - type: object
+          properties:
+            version:
+              type: integer
+              description: 乐观锁版本号；不一致返回 409
+            imageUrl:
+              type: string
+
+    SmartCardAction:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum:
+            - lowest_price
+            - best_rating
+            - compare_all
+            - hot_sales
+            - official_only
+            - similar_style
+            - price_trend
+            - precise_filter
+        params:
+          type: object
+          additionalProperties: true
+
+    SmartCard:
+      type: object
+      required: [id, title, action]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: string
+        icon:
+          type: string
+        action:
+          $ref: '#/components/schemas/SmartCardAction'
+
+    MobileResultMeta:
+      type: object
+      properties:
+        visionProvider:
+          type: string
+        alignmentProvider:
+          type: string
+        nlProvider:
+          type: string
+        homePersonalizer:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+
+    MobileResultBundle:
+      type: object
+      required: [taskId, status, version, recognition, cards]
+      properties:
+        taskId:
+          type: string
+        status:
+          type: string
+          enum: [uploaded, recognizing, ready, failed]
+        version:
+          type: integer
+        recognition:
+          $ref: '#/components/schemas/RecognizeResult'
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/SmartCard'
+        _meta:
+          $ref: '#/components/schemas/MobileResultMeta'
+
+    ProductFilters:
+      type: object
+      properties:
+        minPrice:
+          type: number
+        maxPrice:
+          type: number
+        color:
+          type: string
+        minRating:
+          type: number
+        excludeBrands:
+          type: array
+          items:
+            type: string
+        keyword:
+          type: string
+        brand:
+          type: string
+        storage:
+          type: string
+          description: 容量规格（如 256G）
+        shop:
+          type: string
+          description: 店铺关键词（如「自营」）
+        isSelfOperated:
+          type: boolean
+        platformInclude:
+          type: array
+          items:
+            type: string
+          description: 平台 key 白名单（如 jd、tmall）
+
+    ProductsRequest:
+      type: object
+      required: [taskId]
+      properties:
+        taskId:
+          type: string
+        page:
+          type: integer
+          minimum: 1
+          default: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 10
+        sort:
+          type: string
+          enum: [recommend, price_asc, price_desc, sales, rating, near_history_low]
+          default: recommend
+        sortBy:
+          type: string
+          description: 服务端排序键别名（优先于 sort 映射）
+        sortOrder:
+          type: string
+          enum: [asc, desc]
+          default: desc
+        sortDir:
+          type: string
+          enum: [asc, desc]
+          description: sortOrder 别名
+        platform:
+          type: string
+          description: 单平台过滤 key
+        platforms:
+          type: array
+          items:
+            type: string
+          description: 多平台过滤（优先于 platform）
+        filters:
+          $ref: '#/components/schemas/ProductFilters'
+        cardId:
+          type: string
+        cardAction:
+          $ref: '#/components/schemas/SmartCardAction'
+        skipRerank:
+          type: boolean
+          description: true 时跳过重排（调试用）
+        supplementJson:
+          type: object
+          description: NL 补充查询（不覆盖识图 query_item_json）
+        nlTags:
+          type: array
+          items:
+            $ref: '#/components/schemas/NlSearchTag'
+        triggerRecall:
+          type: boolean
+          description: true 时启用多路召回融合
+
+    ProductItem:
+      type: object
+      required: [id, title, imageUrl, price, platform, shopType, tags]
+      properties:
+        id:
+          type: string
+          example: jd-12345
+        spuId:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        categoryL1:
+          type: string
+        categoryL2:
+          type: string
+        categoryL3:
+          type: string
+        brand:
+          type: string
+        isSecondhand:
+          type: boolean
+        imageUrl:
+          type: string
+        imageUrls:
+          type: array
+          items:
+            type: string
+        price:
+          type: number
+        originalPrice:
+          type: number
+        platformKey:
+          type: string
+        platform:
+          type: string
+        shopType:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        sales:
+          type: integer
+        rating:
+          type: number
+        historyLowPrice:
+          type: number
+        rank:
+          type: integer
+        url:
+          type: string
+
+    ProductListStats:
+      type: object
+      properties:
+        minPrice:
+          type: number
+        avgPrice:
+          type: number
+        maxSpread:
+          type: number
+        lowestPlatform:
+          type: string
+        summary:
+          type: string
+        highlights:
+          type: array
+          items:
+            type: string
+        summaryStatus:
+          type: string
+          enum: [ready, loading, unavailable]
+
+    ProductListMeta:
+      type: object
+      properties:
+        taskVersion:
+          type: integer
+        recallBackend:
+          type: string
+        recallLabel:
+          type: string
+        recallStatus:
+          type: string
+        cacheKey:
+          type: string
+        requestSort:
+          type: string
+        requestSortBy:
+          type: string
+        requestSortOrder:
+          type: string
+        requestFilters:
+          $ref: '#/components/schemas/ProductFilters'
+        requestPlatform:
+          type: string
+        rerankProvider:
+          type: string
+        rerankVersion:
+          type: string
+        rerankLatencyMs:
+          type: number
+
+    ProductListResponse:
+      type: object
+      required: [taskId, items, stats, total, page, hasMore]
+      properties:
+        taskId:
+          type: string
+        searchKey:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductItem'
+        stats:
+          $ref: '#/components/schemas/ProductListStats'
+        total:
+          type: integer
+        page:
+          type: integer
+        hasMore:
+          type: boolean
+        _meta:
+          $ref: '#/components/schemas/ProductListMeta'
+
+    PlatformSummaryItem:
+      type: object
+      properties:
+        platformKey:
+          type: string
+        platformLabel:
+          type: string
+        rank:
+          type: integer
+        score:
+          type: number
+        recommendReason:
+          type: string
+        recallCount:
+          type: integer
+        highConfidenceCount:
+          type: integer
+        minPrice:
+          type: number
+        avgPrice:
+          type: number
+        priceBand:
+          type: string
+        priceRank:
+          type: integer
+        hasCoupon:
+          type: boolean
+        maxSavings:
+          type: number
+        discountTags:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+    PlatformAiDecision:
+      type: object
+      properties:
+        recommended_platform:
+          type: string
+        summary:
+          type: string
+        why:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
+
+    BestOfferSummary:
+      type: object
+      properties:
+        recommended_platform:
+          type: string
+        best_theoretical_price:
+          type: number
+        best_reachable_price:
+          type: number
+        comparison:
+          type: array
+          items:
+            type: object
+            properties:
+              platform:
+                type: string
+              final_price:
+                type: number
+              theoretical_price:
+                type: number
+              reachable:
+                type: boolean
+              reason:
+                type: string
+
+    PromotionOption:
+      type: object
+      properties:
+        promotion_key:
+          type: string
+        promotion_id:
+          type: integer
+        promotion_model:
+          type: string
+        title:
+          type: string
+        discount_amount:
+          type: number
+        threshold_amount:
+          type: number
+          nullable: true
+        is_stackable:
+          type: boolean
+        is_claim_required:
+          type: boolean
+        effective_status:
+          type: string
+          enum: [active, expired, upcoming]
+        claimed:
+          type: boolean
+        opted_out:
+          type: boolean
+        usable:
+          type: boolean
+        blocked_reason:
+          type: string
+        required_action:
+          type: string
+
+    PlatformOffer:
+      type: object
+      properties:
+        platform_key:
+          type: string
+        platform_label:
+          type: string
+        product_id:
+          type: string
+        list_price:
+          type: number
+        coupon_price:
+          type: number
+          nullable: true
+        final_reachable_price:
+          type: number
+          nullable: true
+        reachable:
+          type: boolean
+        best_promotion_titles:
+          type: array
+          items:
+            type: string
+        blocked_reasons:
+          type: array
+          items:
+            type: string
+        required_actions:
+          type: array
+          items:
+            type: string
+        shop_name:
+          type: string
+        promotions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PromotionOption'
+
+    PlatformPromotionPreferenceRequest:
+      type: object
+      required: [deviceId, platformKey, promotionModel, promotionId, optedOut]
+      properties:
+        deviceId:
+          type: string
+        platformKey:
+          type: string
+        promotionModel:
+          type: string
+        promotionId:
+          type: integer
+        optedOut:
+          type: boolean
+        taskId:
+          type: string
+
+    PlatformPromotionPreferenceResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        deviceId:
+          type: string
+        platformKey:
+          type: string
+        promotionModel:
+          type: string
+        promotionId:
+          type: integer
+        optedOut:
+          type: boolean
+
+    PlatformSummaryResponse:
+      type: object
+      required: [taskId, totalSkuCount, platforms, recommendedPlatformKey]
+      properties:
+        taskId:
+          type: string
+        totalSkuCount:
+          type: integer
+        recommendedPlatformKey:
+          type: string
+        platforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformSummaryItem'
+        aiDecision:
+          $ref: '#/components/schemas/PlatformAiDecision'
+        bestOfferSummary:
+          $ref: '#/components/schemas/BestOfferSummary'
+        platformOffers:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformOffer'
+        _meta:
+          type: object
+          properties:
+            taskVersion:
+              type: integer
+            recallBackend:
+              type: string
+            recallStatus:
+              type: string
+
+    PricePoint:
+      type: object
+      required: [date, price]
+      properties:
+        date:
+          type: string
+          format: date
+        price:
+          type: number
+
+    PriceTrendResponse:
+      type: object
+      required: [title, currentPrice, lowestPrice, lowestPriceDaysAgo, points]
+      properties:
+        productId:
+          type: string
+        title:
+          type: string
+        currentPrice:
+          type: number
+        lowestPrice:
+          type: number
+        lowestPriceDaysAgo:
+          type: integer
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/PricePoint'
+        forecastPoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/PricePoint'
+          description: 价格预测曲线（可选）
+
+    PurchaseStep:
+      type: object
+      properties:
+        order:
+          type: integer
+        title:
+          type: string
+        detail:
+          type: string
+
+    PurchaseDecision:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum: [buy_now, wait, switch_platform]
+        recommended_platform:
+          type: string
+        summary:
+          type: string
+        why:
+          type: array
+          items:
+            type: string
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseStep'
+        warnings:
+          type: array
+          items:
+            type: string
+
+    PurchaseDecisionResponse:
+      type: object
+      required: [productId, bestOfferSummary, decision]
+      properties:
+        productId:
+          type: string
+        source:
+          type: string
+          enum: [rule, llm_v1]
+          description: 决策来源（规则引擎或 LLM）
+        bestOfferSummary:
+          $ref: '#/components/schemas/BestOfferSummary'
+        decision:
+          $ref: '#/components/schemas/PurchaseDecision'
+
+    FollowScope:
+      type: string
+      enum: [spu, sku, shop]
+      default: spu
+
+    FollowUpsertRequest:
+      type: object
+      required: [deviceId]
+      properties:
+        deviceId:
+          type: string
+        spuId:
+          type: string
+        productId:
+          type: string
+          description: 可与 spuId 二选一，服务端自动解析
+        scope:
+          $ref: '#/components/schemas/FollowScope'
+        skuId:
+          type: integer
+          nullable: true
+        shopName:
+          type: string
+        platform:
+          type: string
+        userId:
+          type: string
+        targetPrice:
+          type: number
+        anchorPrice:
+          type: number
+        taskId:
+          type: string
+        title:
+          type: string
+
+    FollowRemoveRequest:
+      type: object
+      properties:
+        deviceId:
+          type: string
+        spuId:
+          type: string
+        productId:
+          type: string
+        scope:
+          $ref: '#/components/schemas/FollowScope'
+        skuId:
+          type: integer
+          nullable: true
+        shopName:
+          type: string
+        platform:
+          type: string
+
+    PriceFollow:
+      type: object
+      properties:
+        id:
+          type: integer
+        deviceId:
+          type: string
+        userId:
+          type: string
+          nullable: true
+        spuId:
+          type: string
+        scope:
+          $ref: '#/components/schemas/FollowScope'
+        skuId:
+          type: integer
+          nullable: true
+        shopName:
+          type: string
+          nullable: true
+        platform:
+          type: string
+          nullable: true
+        productId:
+          type: string
+          nullable: true
+        taskId:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        targetPrice:
+          type: number
+          nullable: true
+        anchorPrice:
+          type: number
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    FollowStatusResponse:
+      type: object
+      required: [following, follow]
+      properties:
+        following:
+          type: boolean
+        follow:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/PriceFollow'
+
+    FollowListResponse:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceFollow'
+        total:
+          type: integer
+
+    FollowCheckRequest:
+      type: object
+      required: [deviceId]
+      properties:
+        deviceId:
+          type: string
+
+    FollowCheckHit:
+      type: object
+      properties:
+        followId:
+          type: integer
+        title:
+          type: string
+          nullable: true
+        productId:
+          type: string
+          nullable: true
+        taskId:
+          type: string
+          nullable: true
+        spuId:
+          type: string
+        scope:
+          $ref: '#/components/schemas/FollowScope'
+        targetPrice:
+          type: number
+        currentPrice:
+          type: number
+
+    FollowCheckResponse:
+      type: object
+      required: [checked, triggered]
+      properties:
+        checked:
+          type: integer
+        triggered:
+          type: array
+          items:
+            $ref: '#/components/schemas/FollowCheckHit'
+
+    FollowRemoveResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        spuId:
+          type: string
+          nullable: true
+        scope:
+          $ref: '#/components/schemas/FollowScope'
+
+    NlSearchTag:
+      type: object
+      required: [id, label, type]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+          enum: [hard_filter, soft_preference, attribute_recall, sort_only]
+        payload:
+          type: object
+
+    NlFilterRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+        taskId:
+          type: string
+        task_id:
+          type: string
+          description: taskId 别名
+        existingTags:
+          type: array
+          items:
+            $ref: '#/components/schemas/NlSearchTag'
+        existingSupplement:
+          type: object
+
+    NlFilterResponse:
+      type: object
+      properties:
+        filters:
+          $ref: '#/components/schemas/ProductFilters'
+        sortBy:
+          type: string
+        interpretation:
+          type: string
+        explanation:
+          type: string
+          deprecated: true
+        intent:
+          type: string
+          enum: [hard_filter, soft_preference, attribute_recall, mixed, sort_only]
+        tag:
+          $ref: '#/components/schemas/NlSearchTag'
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/NlSearchTag'
+        supplementJson:
+          type: object
+        preferences:
+          type: object
+          additionalProperties:
+            type: number
+        recallExpansion:
+          type: object
+        triggerRecall:
+          type: boolean
+        updates:
+          type: object
+        persisted:
+          type: boolean
+        searchKey:
+          type: string
+
+    NlSessionRequest:
+      type: object
+      required: [taskId]
+      properties:
+        taskId:
+          type: string
+          description: 识物会话 ID
+        task_id:
+          type: string
+          description: taskId 别名
+        tags:
+          type: array
+          description: 当前客户端保留的 NL 标签；删标签后用它覆盖服务端会话
+          items:
+            $ref: '#/components/schemas/NlSearchTag'
+        nlTags:
+          type: array
+          description: tags 别名
+          items:
+            $ref: '#/components/schemas/NlSearchTag'
+        supplementJson:
+          type: object
+          description: 可选补充查询状态；不传时服务端会从 tags 重建
+        supplement_json:
+          type: object
+          description: supplementJson 别名
+
+    NlSessionResponse:
+      type: object
+      required: [ok, persisted]
+      properties:
+        ok:
+          type: boolean
+        persisted:
+          type: boolean
+          description: 是否成功写入 RecognitionTask
+
+    PersonalizedRankRequest:
+      type: object
+      properties:
+        history:
+          type: array
+          items:
+            type: object
+            properties:
+              attributes:
+                type: object
+        lastAttributes:
+          type: object
+          description: history 为空时的单条历史别名
+        attributes:
+          type: object
+        historyCount:
+          type: integer
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 10
+
+    PersonalizedRankMeta:
+      type: object
+      properties:
+        homePersonalizer:
+          type: string
+        alignmentProvider:
+          type: string
+        basedOnHistory:
+          type: boolean
+        historyCount:
+          type: integer
+
+    PersonalizedRankResponse:
+      type: object
+      required: [items, title, basedOnHistory]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductItem'
+        title:
+          type: string
+        subtitle:
+          type: string
+        reason:
+          type: string
+        basedOnHistory:
+          type: boolean
+        _meta:
+          $ref: '#/components/schemas/PersonalizedRankMeta'
